@@ -1,0 +1,36 @@
+﻿slo:
+  name: ml-app-availability-and-latency
+  service: ml-app
+  window: 30d
+  targets:
+    availability: 99.9%
+    p95_latency_seconds: 0.5
+  sli:
+    availability_query: >
+      sum(rate(http_requests_total{job="ml-app",status!~"5.."}[5m]))
+      /
+      sum(rate(http_requests_total{job="ml-app"}[5m]))
+    p95_latency_query: >
+      histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job="ml-app"}[5m])) by (le))
+
+groups:
+  - name: ml-app-slo-alerts
+    rules:
+      - alert: MlAppSloBurnRateHigh
+        expr: >
+          (
+            1 - (
+              sum(rate(http_requests_total{job="ml-app",status!~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total{job="ml-app"}[5m]))
+            )
+          ) > 0.001
+          or
+          histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job="ml-app"}[5m])) by (le)) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          service: ml-app
+        annotations:
+          summary: "ml-app SLO target breached"
+          description: "Error rate exceeded 0.1% or p95 latency exceeded 0.5s for 2 minutes."
