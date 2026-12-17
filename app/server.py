@@ -1,8 +1,20 @@
 ﻿from http.server import BaseHTTPRequestHandler, HTTPServer
+import os
 import random
 import time
 
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+
+# Number of arithmetic iterations per /predict call. This gives each prediction
+# a small, predictable CPU cost so load testing exercises the HPA (70% of a
+# 100m CPU request). Override with PREDICT_WORK_ITERATIONS if needed.
+PREDICT_WORK_ITERATIONS = int(os.environ.get("PREDICT_WORK_ITERATIONS", "40000"))
+
+
+def _cpu_work(iterations: int) -> None:
+    acc = 0.0
+    for i in range(iterations):
+        acc = (acc * 1.000001 + (i % 97)) % 1000003.0
 
 HTTP_REQUESTS_TOTAL = Counter(
     "http_requests_total",
@@ -46,6 +58,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
             elif path == "/predict":
+                _cpu_work(PREDICT_WORK_ITERATIONS)
                 prediction = random.choice(["positive", "negative"])
                 ML_PREDICTIONS_TOTAL.labels(prediction=prediction).inc()
                 status_code = 200

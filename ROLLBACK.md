@@ -1,6 +1,6 @@
 # Rollback Guide (ml-app)
 
-This repo is deployed with Argo CD from `deploy/` (see `argocd/application.yaml`) and uses a local minikube image (`ml-app:v1`, `imagePullPolicy: Never`). Roll back by reverting the Git change (GitOps source of truth), then verify the Kubernetes rollout and endpoints.
+This repo is deployed with Argo CD from `deploy/` (see `argocd/application.yaml`) and uses a local minikube image (`ml-app:v1`, `imagePullPolicy: Never`) until CI bumps the tag to the GHCR image. Roll back by reverting the Git change (GitOps source of truth), then verify the Kubernetes rollout and endpoints.
 
 ## Option A — Git revert (preferred GitOps rollback)
 
@@ -36,6 +36,7 @@ kubectl rollout status deployment/ml-app -n default
 ```
 
 To roll back to a specific revision:
+
 ```powershell
 kubectl rollout undo deployment/ml-app -n default --to-revision=<revision-number>
 kubectl rollout status deployment/ml-app -n default

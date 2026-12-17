@@ -1,0 +1,22 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ml-app
+  labels:
+    app: ml-app
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: ml-app
+  namespaceSelector:
+    matchNames:
+      - default
+  # Use the Service's `app` label as the Prometheus `job` label so that
+  # job="ml-app" in grafana-dashboard.json and slo-alert.yaml matches.
+  jobLabel: app
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s
